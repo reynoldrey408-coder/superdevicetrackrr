@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phone Rescue Nigeria</title>
+<link rel="preconnect" href="https://unpkg.com">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--navy:#10213b;--blue:#2563eb;--pale:#eff6ff;--ink:#172033;--muted:#64748b;--line:#e2e8f0;--bg:#f7f9fc}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:18px 5%;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.brand{font-size:19px;font-weight:800;letter-spacing:.2px}.brand span{color:#7db2ff}
+nav{display:flex;gap:8px;flex-wrap:wrap}nav a{color:#dbeafe;text-decoration:none;padding:9px 12px;border-radius:9px;font-size:14px}nav a:hover{background:#243b5c}
+.hero{padding:44px 5% 36px;background:linear-gradient(120deg,#10213b,#1d4380);color:white}
+.hero-inner{max-width:1100px;margin:auto;display:grid;grid-template-columns:1.25fr .75fr;gap:28px;align-items:center}
+.eyebrow{color:#a9ccff;font-weight:700;font-size:12px;letter-spacing:1.5px;text-transform:uppercase}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.08;margin:12px 0}.hero p{color:#d8e5f7;line-height:1.65;max-width:650px}
+.notice{background:#ffffff14;border:1px solid #ffffff35;padding:17px;border-radius:15px;color:#e7efff;font-size:13px;line-height:1.6}
+main{max-width:1100px;margin:28px auto;padding:0 20px 55px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+.stat,.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 5px 18px #10213b08}
+.stat strong{display:block;font-size:24px;color:var(--navy)}.stat span{color:var(--muted);font-size:13px}
+.section-title{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:28px 0 13px}
+h2{font-size:21px;margin:0;color:var(--navy)}.sub{font-size:13px;color:var(--muted);margin-top:5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}
+input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:11px 12px;font:inherit;font-size:14px;background:white;color:var(--ink)}
+textarea{min-height:76px;resize:vertical}
+button{border:0;border-radius:10px;padding:11px 15px;background:var(--blue);color:white;font-weight:700;font-size:14px;cursor:pointer}
+button:hover{filter:brightness(.95)}button.secondary{background:#eaf1ff;color:#1d4ed8}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+#map{height:390px;border-radius:14px;border:1px solid var(--line);overflow:hidden}
+.map-note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:9px}
+.reports{display:grid;gap:10px}.report{border:1px solid var(--line);border-radius:12px;padding:13px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.report b{display:block;font-size:14px}.report small{color:var(--muted)}.tag{font-size:11px;font-weight:700;background:#fff7ed;color:#9a3412;padding:5px 8px;border-radius:20px;white-space:nowrap}
+.tag.found{background:#ecfdf5;color:#047857}
+footer{background:#0b1729;color:#cbd5e1;padding:25px 5%;font-size:12px;line-height:1.7}
+footer strong{color:white}
+.hidden{display:none}.success{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;padding:10px;border-radius:9px;font-size:13px;margin-top:12px}
+@media(max-width:720px){.hero-inner,.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:span 2}header{align-items:flex-start}.hero{padding-top:32px}#map{height:320px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">📱 PHONE <span>RESCUE</span> NIGERIA</div>
+  <nav><a href="#map-section">Recovery map</a><a href="#report">Report a device</a><a href="#reports">Reports</a></nav>
+</header>
+<section class="hero">
+ <div class="hero-inner">
+  <div><div class="eyebrow">Community-powered device recovery</div>
+   <h1>Help lost phones<br>find their way home.</h1>
+   <p>Report a lost or found phone, share its last known area, and help connect a device with its rightful owner.</p>
+  </div>
+  <div class="notice"><strong>Privacy and safety</strong><br>This demo map displays only locations voluntarily entered in a report. It cannot track a phone or SIM by IMEI or phone number. Never post a full IMEI, private phone number, home address, password or verification code publicly.</div>
+ </div>
+</section>
+<main>
+ <div class="stats">
+  <div class="stat"><strong id="lost-count">0</strong><span>Lost-device reports on this browser</span></div>
+  <div class="stat"><strong id="found-count">0</strong><span>Found-device reports on this browser</span></div>
+  <div class="stat"><strong>24/7</strong><span>Report submission access</span></div>
+ </div>
+ <section id="map-section">
+  <div class="section-title"><div><h2>Last reported locations</h2><div class="sub">Pins show locations entered by report submitters, not live GPS positions.</div></div></div>
+  <div class="panel"><div id="map" role="application" aria-label="Map of reported phone locations"></div>
+   <div class="map-note">Map tiles require an internet connection. Do not approach a location or confront anyone based only on a map pin. Coordinate recovery through safe, verified channels.</div>
+  </div>
+ </section>
+ <section id="report">
+  <div class="section-title"><div><h2>Submit a report</h2><div class="sub">Share only the information needed to help identify and return the device.</div></div></div>
+  <div class="panel">
+   <form id="report-form">
+    <div class="grid">
+     <div><label for="kind">Report type</label><select id="kind" required><option value="Lost">I lost a phone</option><option value="Found">I found a phone</option></select></div>
+     <div><label for="model">Phone make / model</label><input id="model" placeholder="e.g. Samsung Galaxy A15" required maxlength="70"></div>
+     <div><label for="area">Last seen / found area</label><input id="area" placeholder="e.g. Osogbo, Oyo State" required maxlength="100"></div>
+     <div><label for="contact">Safe contact method</label><input id="contact" placeholder="Email or alternate contact" required maxlength="100"></div>
+    </div>
+    <label for="details">Description (colour, case, distinguishing marks)</label><textarea id="details" placeholder="Do not include passwords, unlock codes or full IMEI." maxlength="400"></textarea>
+    <div class="grid">
+     <div><label for="lat">Map latitude (optional)</label><input id="lat" type="number" step="any" placeholder="Click map to fill"></div>
+     <div><label for="lng">Map longitude (optional)</label><input id="lng" type="number" step="any" placeholder="Click map to fill"></div>
+    </div>
+    <div class="actions"><button type="submit">Submit report</button><button class="secondary" type="button" id="clear-form">Clear form</button></div>
+    <div id="feedback" aria-live="polite"></div>
+   </form>
+  </div>
+ </section>
+ <section id="reports">
+  <div class="section-title"><div><h2>Recent community reports</h2><div class="sub">Demo entries are stored only in this browser.</div></div><button class="secondary" id="clear-reports" type="button">Clear demo reports</button></div>
+  <div class="panel"><div class="reports" id="report-list"><div class="sub">No reports yet. Submit a report above to get started.</div></div></div>
+ </section>
+ <section>
+  <div class="section-title"><div><h2>Next steps for a real recovery</h2><div class="sub">Official services can help secure a lost device and SIM.</div></div></div>
+  <div class="grid">
+   <div class="panel"><b>Android</b><p class="sub">Use Google's Find Hub with the Google account already linked to your device.</p><a href="https://android.com/find" target="_blank" rel="noopener">Open Google Find Hub ↗</a></div>
+   <div class="panel"><b>iPhone</b><p class="sub">Use Apple's Find My service with the Apple Account linked to your device.</p><a href="https://www.icloud.com/find" target="_blank" rel="noopener">Open Apple Find My ↗</a></div>
+  </div>
+ </section>
+</main>
+<footer><strong>PHONE RESCUE NIGERIA</strong><br>This is a front-end demonstration, not a live national database or a phone-tracking service. Reports are saved in this browser only and are not visible to other visitors. A production launch needs secure hosting, a backend database, moderation, owner verification, consent and privacy safeguards.</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const STORAGE='phoneRescueDemoReports';
+const map=L.map('map').setView([7.7827,4.5418],7);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+let markers=[];
+const getReports=()=>{try{return JSON.parse(localStorage.getItem(STORAGE)||'[]')}catch(e){return []}};
+function refresh(){
+ const reports=getReports();document.getElementById('lost-count').textContent=reports.filter(r=>r.kind==='Lost').length;
+ document.getElementById('found-count').textContent=reports.filter(r=>r.kind==='Found').length;
+ document.getElementById('report-list').innerHTML='';
+ markers.forEach(m=>map.removeLayer(m));markers=[];
+ if(!reports.length){document.getElementById('report-list').innerHTML='<div class="sub">No reports yet. Submit a report above to get started.</div>';return}
+ reports.slice().reverse().forEach(r=>{
+  const item=document.createElement('div');item.className='report';
+  const info=document.createElement('div');const title=document.createElement('b');title.textContent=r.model+' · '+r.area;
+  const small=document.createElement('small');small.textContent=r.kind+' report · '+r.date;
+  info.append(title,small);const tag=document.createElement('span');tag.className='tag '+(r.kind==='Found'?'found':'');tag.textContent=r.kind;
+  item.append(info,tag);document.getElementById('report-list').append(item);
+  if(Number.isFinite(r.lat)&&Number.isFinite(r.lng)){
+   const marker=L.marker([r.lat,r.lng]).addTo(map).bindPopup('<b>'+escapeHtml(r.kind)+' phone report</b><br>'+escapeHtml(r.model)+'<br>'+escapeHtml(r.area));
+   markers.push(marker);
+  }
+ });
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+map.on('click',e=>{document.getElementById('lat').value=e.latlng.lat.toFixed(6);document.getElementById('lng').value=e.latlng.lng.toFixed(6);});
+document.getElementById('report-form').addEventListener('submit',e=>{
+ e.preventDefault();
+ const kind=document.getElementById('kind').value,model=document.getElementById('model').value.trim(),area=document.getElementById('area').value.trim(),contact=document.getElementById('contact').value.trim();
+ const latRaw=document.getElementById('lat').value,lngRaw=document.getElementById('lng').value;
+ const lat=latRaw===''?null:Number(latRaw),lng=lngRaw===''?null:Number(lngRaw);
+ if((latRaw!==''||lngRaw!=='')&&(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)){document.getElementById('feedback').innerHTML='<div class="success" style="background:#fff7ed;color:#9a3412;border-color:#fed7aa">Please enter valid map coordinates, or leave both blank.</div>';return}
+ const reports=getReports();reports.push({kind,model,area,contact,details:document.getElementById('details').value.trim(),lat,lng,date:new Date().toLocaleDateString()});
+ localStorage.setItem(STORAGE,JSON.stringify(reports));
+ document.getElementById('feedback').innerHTML='<div class="success">Demo report saved in this browser. It has not been sent to a public service.</div>';
+ e.target.reset();refresh();
+});
+document.getElementById('clear-form').onclick=()=>{document.getElementById('report-form').reset();document.getElementById('feedback').textContent=''};
+document.getElementById('clear-reports').onclick=()=>{if(confirm('Delete all demo reports saved in this browser?')){localStorage.removeItem(STORAGE);refresh()}};
+refresh();
+</script>
+</body>
+</html>
